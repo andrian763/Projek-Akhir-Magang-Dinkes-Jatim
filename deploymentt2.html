@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Kesehatan Ibu & Anak — Jawa Timur 2022–2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg-deep:   #05101f;
+    --bg-card:   #0b1a2e;
+    --bg-card2:  #0e2040;
+    --border:    rgba(74,144,217,0.12);
+    --border-br: rgba(74,144,217,0.28);
+
+    --hijau:     #2ecc71;
+    --kuning:    #f0a500;
+    --merah:     #e74c3c;
+    --accent:    #4a90d9;
+    --accent2:   #8b72be;
+
+    --text-1: #dde8f8;
+    --text-2: #7a9abf;
+    --text-3: #3d5e85;
+
+    --font: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --r: 13px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-deep);
+    color: var(--text-1);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 10%, rgba(74,144,217,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 35% at 85% 85%, rgba(139,114,190,0.04) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(5,16,31,0.92);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-brand { display: flex; align-items: center; gap: 10px; }
+  .header-logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: #fff;
+  }
+  .header-title { font-size: 14px; font-weight: 600; }
+  .header-sub   { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+  .header-nav   { display: flex; gap: 2px; }
+  .nav-btn {
+    padding: 5px 12px; border-radius: 7px; border: none; cursor: pointer;
+    font-family: var(--font); font-size: 12px; font-weight: 500;
+    background: transparent; color: var(--text-2); transition: all .18s;
+  }
+  .nav-btn.active, .nav-btn:hover { background: rgba(74,144,217,0.12); color: var(--accent); }
+  .header-badge {
+    font-size: 11px; font-weight: 500; font-family: var(--mono);
+    color: var(--accent); background: rgba(74,144,217,0.09);
+    padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(74,144,217,0.18);
+  }
+
+  /* ── LAYOUT ── */
+  .page { display: none; }
+  .page.active { display: block; }
+  .container { max-width: 1380px; margin: 0 auto; padding: 24px 28px; position: relative; z-index: 1; }
+
+  /* ── HERO ── */
+  .hero { text-align: center; padding: 44px 28px 34px; position: relative; z-index: 1; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 10px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase;
+    color: var(--accent); background: rgba(74,144,217,0.08);
+    padding: 5px 13px; border-radius: 20px; border: 1px solid rgba(74,144,217,0.2);
+    margin-bottom: 18px;
+  }
+  .hero-tag span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  .hero h1 {
+    font-size: 38px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.15;
+    background: linear-gradient(135deg, #dde8f8 0%, #4a90d9 55%, #8b72be 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .hero p { font-size: 13px; color: var(--text-2); max-width: 540px; margin: 0 auto 26px; line-height: 1.65; }
+  .hero-filters { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; }
+  .filter-group  { display: flex; align-items: center; gap: 7px; }
+  .filter-label  { font-size: 11px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: .8px; }
+  .filter-pill {
+    padding: 5px 13px; border-radius: 18px; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--text-2);
+    font-size: 12px; font-weight: 500; font-family: var(--font);
+    cursor: pointer; transition: all .18s;
+  }
+  .filter-pill.active { background: rgba(74,144,217,0.12); border-color: rgba(74,144,217,0.36); color: var(--accent); }
+  .filter-pill:hover  { border-color: var(--border-br); color: var(--text-1); }
+
+  /* ── STAT CARDS ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 13px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 16px 18px;
+    transition: border-color .2s, transform .2s;
+  }
+  .stat-card:hover { border-color: var(--border-br); transform: translateY(-2px); }
+  .stat-label { font-size: 10px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 5px; }
+  .stat-value { font-size: 28px; font-weight: 700; letter-spacing: -1px; font-family: var(--mono); }
+  .stat-value.green  { color: var(--hijau); }
+  .stat-value.yellow { color: var(--kuning); }
+  .stat-value.blue   { color: var(--accent); }
+  .stat-sub  { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+  .stat-bar  { height: 2px; border-radius: 2px; background: rgba(255,255,255,0.05); margin-top: 10px; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+  /* ── ZONE CARDS ── */
+  .zone-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; margin-bottom: 20px; }
+  .zone-card { border-radius: var(--r); padding: 16px 18px; border: 1px solid; transition: transform .2s; }
+  .zone-card.hijau  { background: rgba(46,204,113,0.05); border-color: rgba(46,204,113,0.2); }
+  .zone-card.kuning { background: rgba(240,165,0,0.05);  border-color: rgba(240,165,0,0.2); }
+  .zone-card.merah  { background: rgba(231,76,60,0.05);  border-color: rgba(231,76,60,0.2); }
+  .zone-card:hover  { transform: translateY(-2px); }
+  .zone-dot  { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .zone-name { font-size: 12px; font-weight: 600; margin-bottom: 9px; display: flex; align-items: center; }
+  .zone-big  { font-size: 38px; font-weight: 700; font-family: var(--mono); letter-spacing: -2px; }
+  .zone-desc { font-size: 11px; color: var(--text-3); margin-top: 3px; line-height: 1.5; }
+  .zone-bar  { height: 2px; border-radius: 2px; margin-top: 11px; overflow: hidden; background: rgba(255,255,255,0.05); }
+  .zone-bar-fill { height: 100%; border-radius: 2px; }
+
+  /* ── CHART CONTAINERS ── */
+  .chart-row       { display: grid; gap: 13px; margin-bottom: 20px; }
+  .chart-row.two   { grid-template-columns: 2fr 1fr; }
+  .chart-row.equal { grid-template-columns: 1fr 1fr; }
+  .chart-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 18px 20px; overflow: hidden;
+  }
+  .chart-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+  .chart-title  { font-size: 13px; font-weight: 600; }
+  .chart-sub    { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+  .chart-badge  { font-size: 10px; font-weight: 600; font-family: var(--mono); padding: 3px 8px; border-radius: 5px; }
+  .badge-blue   { background: rgba(74,144,217,0.12); color: var(--accent); }
+  .badge-green  { background: rgba(46,204,113,0.12); color: var(--hijau); }
+  canvas { max-height: 280px; }
+
+  /* ── TABLE ── */
+  .table-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--r); overflow: hidden; margin-bottom: 20px;
+  }
+  .table-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .table-search {
+    padding: 5px 12px; border-radius: 7px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+    color: var(--text-1); font-family: var(--font); font-size: 12px;
+    outline: none; width: 200px; transition: border-color .18s;
+  }
+  .table-search:focus { border-color: var(--border-br); }
+  .table-search::placeholder { color: var(--text-3); }
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    padding: 8px 12px; text-align: left;
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px;
+    color: var(--text-3); background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border); cursor: pointer; user-select: none;
+  }
+  .data-table th:hover { color: var(--text-2); }
+  .data-table td { padding: 8px 12px; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .data-table tr:hover td { background: rgba(74,144,217,0.04); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .zone-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 9px; border-radius: 10px; font-size: 10px; font-weight: 600;
+  }
+  .zone-pill.hijau  { background: rgba(46,204,113,0.12); color: var(--hijau); }
+  .zone-pill.kuning { background: rgba(240,165,0,0.12);  color: var(--kuning); }
+  .zone-pill.merah  { background: rgba(231,76,60,0.12);  color: var(--merah); }
+
+  /* ── DETAIL ── */
+  .detail-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 13px; margin-bottom: 20px; }
+  .kabupaten-selector { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+  .kab-header { padding: 13px 16px; border-bottom: 1px solid var(--border); }
+  .kab-list   { overflow-y: auto; max-height: 420px; }
+  .kab-item {
+    padding: 8px 16px; font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background .13s;
+  }
+  .kab-item:hover, .kab-item.selected { background: rgba(74,144,217,0.08); }
+  .kab-item.selected { border-left: 2px solid var(--accent); }
+  .kab-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── ALGO COMPARE ── */
+  .algo-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); padding: 18px 20px; margin-bottom: 20px; }
+  .algo-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .algo-tab {
+    padding: 5px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--text-2);
+    font-family: var(--font); font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: all .18s;
+  }
+  .algo-tab.active { background: rgba(74,144,217,0.12); border-color: rgba(74,144,217,0.36); color: var(--accent); }
+  .algo-metric-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-top: 12px; }
+  .algo-metric {
+    background: rgba(255,255,255,0.025); border-radius: 9px; padding: 12px 14px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .algo-metric-label { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 5px; }
+  .algo-metric-value { font-size: 20px; font-weight: 700; font-family: var(--mono); color: var(--accent); }
+
+  /* ── INSIGHT ── */
+  .insight-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; margin-bottom: 20px; }
+  .insight-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 18px; }
+  .insight-num  { font-size: 10px; font-weight: 600; color: var(--text-3); font-family: var(--mono); margin-bottom: 6px; }
+  .insight-head { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .insight-body { font-size: 12px; color: var(--text-2); line-height: 1.6; }
+
+  /* ── METRIC PILLS ── */
+  .metric-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+  .metric-pill {
+    padding: 4px 10px; border-radius: 16px; border: 1px solid var(--border);
+    font-size: 11px; font-weight: 500; cursor: pointer; transition: all .18s;
+    background: transparent; color: var(--text-3); font-family: var(--font);
+  }
+  .metric-pill.active { border-color: var(--border-br); color: var(--text-1); background: rgba(74,144,217,0.09); }
+
+  /* ── TOOLTIP ── */
+  .tooltip {
+    position: fixed; background: var(--bg-card2); border: 1px solid var(--border-br);
+    border-radius: 9px; padding: 9px 13px; font-size: 12px;
+    pointer-events: none; z-index: 999; display: none;
+    min-width: 150px; box-shadow: 0 8px 28px rgba(0,0,0,0.4);
+  }
+  .tooltip-title { font-weight: 600; margin-bottom: 3px; }
+  .tooltip-row   { display: flex; justify-content: space-between; gap: 14px; color: var(--text-2); font-size: 11px; }
+  .tooltip-val   { font-weight: 600; color: var(--text-1); font-family: var(--mono); }
+
+  /* ── TABLEAU PAGE ── */
+  .tableau-hero { text-align: center; padding: 40px 28px 26px; position: relative; z-index: 1; }
+  .tableau-hero-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 10px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase;
+    color: var(--accent2); background: rgba(139,114,190,0.08);
+    padding: 5px 13px; border-radius: 20px; border: 1px solid rgba(139,114,190,0.22);
+    margin-bottom: 18px;
+  }
+  .tableau-hero-tag span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; }
+  .tableau-hero h1 {
+    font-size: 32px; font-weight: 700; letter-spacing: -1px; line-height: 1.2;
+    background: linear-gradient(135deg, #dde8f8 0%, #8b72be 55%, #4a90d9 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .tableau-hero p { font-size: 13px; color: var(--text-2); max-width: 600px; margin: 0 auto; line-height: 1.65; }
+
+  .tableau-wrapper-outer { max-width: 1380px; margin: 0 auto; padding: 0 28px 32px; position: relative; z-index: 1; }
+
+  .tableau-info-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(139,114,190,0.05); border: 1px solid rgba(139,114,190,0.16);
+    border-radius: 9px; padding: 10px 16px; margin-bottom: 13px;
+  }
+  .tableau-info-left  { display: flex; align-items: center; gap: 9px; }
+  .tableau-info-dot   { width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; }
+  .tableau-info-text  { font-size: 12px; font-weight: 500; color: var(--accent2); }
+  .tableau-info-sub   { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+  .tableau-open-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 13px; border-radius: 7px;
+    background: rgba(139,114,190,0.12); border: 1px solid rgba(139,114,190,0.3);
+    color: var(--accent2); font-size: 12px; font-weight: 600; font-family: var(--font);
+    cursor: pointer; text-decoration: none; transition: background .18s;
+  }
+  .tableau-open-btn:hover { background: rgba(139,114,190,0.2); }
+
+  .tableau-embed-card { background: var(--bg-card); border: 1px solid rgba(139,114,190,0.17); border-radius: 14px; overflow: hidden; }
+  .tableau-embed-header {
+    padding: 13px 18px; border-bottom: 1px solid rgba(139,114,190,0.13);
+    display: flex; align-items: center; gap: 9px;
+    background: rgba(139,114,190,0.04);
+  }
+  .tableau-dots { display: flex; gap: 5px; }
+  .tableau-dot  { width: 9px; height: 9px; border-radius: 50%; }
+  .tableau-embed-url {
+    flex: 1; font-size: 11px; color: var(--text-3); font-family: var(--mono);
+    padding: 4px 10px; background: rgba(0,0,0,0.2); border-radius: 5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .tableau-iframe-wrap {
+    position: relative; width: 100%; padding-bottom: 62%;
+    background: #08101e; min-height: 540px;
+  }
+  .tableau-fallback {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 13px; padding: 26px; text-align: center;
+  }
+  .tableau-fallback-title { font-size: 15px; font-weight: 600; color: var(--accent2); }
+  .tableau-fallback-desc  { font-size: 13px; color: var(--text-2); max-width: 380px; line-height: 1.6; }
+  .tableau-fallback-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 20px; border-radius: 8px; text-decoration: none;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #fff; font-size: 13px; font-weight: 600; font-family: var(--font);
+    transition: opacity .18s; margin-top: 2px;
+  }
+  .tableau-fallback-btn:hover { opacity: 0.85; }
+
+  .dataset-info-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 11px; margin-top: 16px; }
+  .dataset-info-card {
+    background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 9px; padding: 13px 15px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .dataset-info-label { font-size: 10px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .7px; }
+  .dataset-info-value { font-size: 16px; font-weight: 700; font-family: var(--mono); color: var(--accent2); }
+  .dataset-info-sub   { font-size: 11px; color: var(--text-3); line-height: 1.4; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar       { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--text-3); border-radius: 4px; }
+
+  @keyframes pulse  { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+  .fade-in { animation: fadeIn .35s ease; }
+
+  @media (max-width: 1100px) {
+    .stat-grid { grid-template-columns: repeat(2,1fr); }
+    .chart-row.two, .chart-row.three { grid-template-columns: 1fr; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .algo-metric-grid { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 700px) {
+    .hero h1 { font-size: 24px; }
+    .stat-grid, .zone-grid, .insight-grid { grid-template-columns: 1fr; }
+    .container, .tableau-wrapper-outer { padding: 13px; }
+    .header { padding: 10px 13px; }
+    .header-nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-brand">
+    <div class="header-logo">KIA</div>
+    <div>
+      <div class="header-title">Dashboard Kesehatan Ibu & Anak — Jawa Timur</div>
+      <div class="header-sub">Analisis Data 2022–2024</div>
+    </div>
+  </div>
+  <nav class="header-nav">
+    <button class="nav-btn active" onclick="showPage('tableau')" style="color:var(--accent2);background:rgba(139,114,190,0.12);">Review</button>
+    <button class="nav-btn" onclick="showPage('overview')">Overview</button>
+    <button class="nav-btn" onclick="showPage('detail')">Detil Wilayah</button>
+    <button class="nav-btn" onclick="showPage('clustering')">Clustering</button>
+    <button class="nav-btn" onclick="showPage('insight')">Insight</button>
+  </nav>
+  <div class="header-badge">38 Kab/Kota · 2022–2024</div>
+</header>
+
+<div id="tooltip" class="tooltip"></div>
+
+<!-- PAGE 0: VISUALISASI DATA (TABLEAU) -->
+<div id="page-tableau" class="page active">
+  <div class="tableau-hero">
+    <div class="tableau-hero-tag"><span></span>Analisis Kebijakan KIA & Tata Ruang Data Kesehatan</div>
+    <h1>Dashboard Analisis Layanan KIA Jawa Timur<br>Berbasis Tableau (2022–2024)</h1>
+    <p>Aplikasi ini digunakan sebagai instrumen audit data dan eksplorasi spasial (EDA) pada 38 kabupaten/kota. Fungsinya mencakup pengujian korelasi antara indikator hulu (K1–K4) dan hilir (Persalinan Fasyankes & KF Lengkap), serta menjadi alat preprocessing visual untuk mereduksi dimensi dari 21 tabel mentah KIA sebelum masuk tahap modelling.</p>
+  </div>
+
+  <div class="tableau-wrapper-outer">
+    <div class="tableau-info-bar">
+      <div class="tableau-info-left">
+        <div class="tableau-info-dot"></div>
+        <div>
+          <div class="tableau-info-text">Tableau Public — Dasbor Analisis Capaian Pelayanan Kesehatan Ibu Hamil Provinsi Jawa Timur 2022–2024</div>
+          <div class="tableau-info-sub">Ekstraksi Pipeline: pdfplumber · Profiling Spasial Sektoral · 38 Kabupaten/Kota</div>
+        </div>
+      </div>
+      <a href="https://public.tableau.com/app/profile/andrian.simanjuntak/viz/DashboardAnalisisPelayananKesehatanIbuHamildiProvinsiJawaTimur2022-2024/Dashboard3"
+         target="_blank" rel="noopener" class="tableau-open-btn">Buka di Tableau</a>
+    </div>
+
+    <div class="tableau-embed-card">
+      <div class="tableau-embed-header">
+        <div class="tableau-dots">
+          <div class="tableau-dot" style="background:#e74c3c;"></div>
+          <div class="tableau-dot" style="background:#f0a500;"></div>
+          <div class="tableau-dot" style="background:#2ecc71;"></div>
+        </div>
+        <div class="tableau-embed-url">public.tableau.com · DashboardAnalisisPelayananKesehatanIbuHamil · 2022–2024</div>
+      </div>
+      <div class="tableau-iframe-wrap" id="tableau-container">
+        <div class="tableau-fallback" id="tableau-fallback">
+          <div class="tableau-fallback-title">Memuat Dasbor...</div>
+          <div class="tableau-fallback-desc">Jika visualisasi tidak muncul, klik tombol di bawah untuk membukanya langsung di Tableau Public.</div>
+          <a href="https://public.tableau.com/app/profile/andrian.simanjuntak/viz/DashboardAnalisisPelayananKesehatanIbuHamildiProvinsiJawaTimur2022-2024/Dashboard3"
+             target="_blank" rel="noopener" class="tableau-fallback-btn">Buka Dasbor Utama</a>
+        </div>
+        <div id="tableau-viz-container" style="position:absolute;inset:0;width:100%;height:100%;"></div>
+      </div>
+    </div>
+
+    <div class="dataset-info-grid">
+      <div class="dataset-info-card">
+        <div class="dataset-info-label">Produsen Data</div>
+        <div class="dataset-info-value">Dinkes Jatim</div>
+        <div class="dataset-info-sub">
+          <a href="https://dinkes.jatimprov.go.id/index.php/console/bankdataonline/1771a716-123f-4a12-babe-13326e3d4f28"
+             target="_blank" rel="noopener"
+             style="color:var(--accent);text-decoration:none;border-bottom:1px dashed rgba(74,144,217,0.35);">
+            Bank Data Online Dinkes Provinsi Jawa Timur
+          </a>
+        </div>
+      </div>
+      <div class="dataset-info-card">
+        <div class="dataset-info-label">Periode Data</div>
+        <div class="dataset-info-value">2022–2024</div>
+        <div class="dataset-info-sub">Evaluasi 3 Tahun Program · 114 Record Wilayah dari 38 Kab/Kota 2022-2024</div>
+      </div>
+      <div class="dataset-info-card">
+        <div class="dataset-info-label">Cakupan Data</div>
+        <div class="dataset-info-value">8 Indikator</div>
+        <div class="dataset-info-sub">K1, K4, K6, Linfaskes, KF Lengkap, Imunisasi TD2+, TTD Dapat & Konsumsi</div>
+      </div>
+      <div class="dataset-info-card">
+        <div class="dataset-info-label">Kondisi Data</div>
+        <div class="dataset-info-value">Data Riil</div>
+        <div class="dataset-info-sub">Bahan audit operasional sebelum standardisasi z-score dan klasterisasi</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 1: OVERVIEW -->
+<div id="page-overview" class="page">
+  <div class="hero">
+    <div class="hero-tag"><span></span>Analisis Clustering K-Means · Agglomerative · GMM</div>
+    <h1>Peta Performa Kesehatan Ibu & Anak<br>Provinsi Jawa Timur</h1>
+    <p>Pemantauan 8 indikator layanan kesehatan ibu hamil, bersalin, dan nifas di 38 kabupaten/kota Jawa Timur periode 2022–2024.</p>
+    <div class="hero-filters">
+      <div class="filter-group">
+        <span class="filter-label">Tahun:</span>
+        <button class="filter-pill active" onclick="setYear('all',this)">Semua</button>
+        <button class="filter-pill" onclick="setYear(2022,this)">2022</button>
+        <button class="filter-pill" onclick="setYear(2023,this)">2023</button>
+        <button class="filter-pill" onclick="setYear(2024,this)">2024</button>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="zone-grid" id="zone-grid"></div>
+
+    <div class="chart-row two">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Tren Rata-Rata Indikator per Tahun</div>
+            <div class="chart-sub">Perbandingan 8 indikator lintas tahun 2022–2024</div>
+          </div>
+          <span class="chart-badge badge-blue">Line</span>
+        </div>
+        <div class="metric-pills" id="metric-pills"></div>
+        <canvas id="trendChart" style="max-height:240px;"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Distribusi Zona</div>
+            <div class="chart-sub" id="donut-sub">Semua tahun · 114 data</div>
+          </div>
+          <span class="chart-badge badge-green">Donut</span>
+        </div>
+        <canvas id="donutChart" style="max-height:200px;margin-top:10px;"></canvas>
+        <div id="donut-legend" style="margin-top:11px;"></div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Perbandingan Indikator per Kabupaten/Kota</div>
+          <div class="chart-sub">Urutkan berdasarkan indikator yang dipilih</div>
+        </div>
+        <select id="bar-metric-select" style="padding:5px 11px;border-radius:7px;border:1px solid var(--border);background:var(--bg-card2);color:var(--text-1);font-size:12px;font-family:var(--font);outline:none;cursor:pointer;" onchange="renderBarChart()">
+          <option value="K1_PERSEN">K1 — ANC Pertama</option>
+          <option value="K4_PERSEN">K4 — ANC Ke-4</option>
+          <option value="K6_PERSEN">K6 — ANC Ke-6</option>
+          <option value="PERSALINAN_FASYANKES_PERSEN">Persalinan Fasyankes</option>
+          <option value="KF_LENGKAP_PERSEN">Kunjungan Nifas Lengkap</option>
+          <option value="TD2PLUS_PERSEN">Imunisasi TD2+</option>
+          <option value="TTD_MENDAPATKAN_PERSEN">TTD Mendapatkan</option>
+          <option value="TTD_MENGONSUMSI_PERSEN">TTD Mengonsumsi</option>
+        </select>
+      </div>
+      <canvas id="barChart" style="max-height:260px;"></canvas>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <div class="chart-title">Tabel Data Lengkap</div>
+          <div class="chart-sub">8 indikator dengan status zona per wilayah</div>
+        </div>
+        <input type="text" class="table-search" placeholder="Cari kabupaten..." id="table-search" oninput="filterTable()">
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="data-table">
+          <thead>
+            <tr>
+              <th onclick="sortTable('KABUPATEN_KOTA')">Kabupaten/Kota</th>
+              <th onclick="sortTable('TAHUN')">Tahun</th>
+              <th onclick="sortTable('K1_PERSEN')">K1%</th>
+              <th onclick="sortTable('K4_PERSEN')">K4%</th>
+              <th onclick="sortTable('K6_PERSEN')">K6%</th>
+              <th onclick="sortTable('PERSALINAN_FASYANKES_PERSEN')">Fasyankes%</th>
+              <th onclick="sortTable('KF_LENGKAP_PERSEN')">KF%</th>
+              <th onclick="sortTable('TD2PLUS_PERSEN')">TD2+%</th>
+              <th onclick="sortTable('TTD_MENDAPATKAN_PERSEN')">TTD Dapat%</th>
+              <th onclick="sortTable('TTD_MENGONSUMSI_PERSEN')">TTD Konsumsi%</th>
+              <th>Status Zona</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: DETAIL WILAYAH -->
+<div id="page-detail" class="page">
+  <div class="container">
+    <div style="margin-bottom:20px;padding-top:4px;">
+      <h2 style="font-size:20px;font-weight:700;letter-spacing:-0.4px;">Detil per Wilayah</h2>
+      <p style="font-size:13px;color:var(--text-2);margin-top:4px;">Pilih kabupaten/kota untuk melihat tren indikator dan status cluster dari tahun ke tahun.</p>
+    </div>
+    <div class="detail-grid">
+      <div class="kabupaten-selector">
+        <div class="kab-header">
+          <div class="chart-title">38 Kabupaten/Kota</div>
+          <div class="chart-sub">Klik untuk memilih</div>
+        </div>
+        <div class="kab-list" id="kab-list"></div>
+      </div>
+      <div>
+        <div class="chart-card" style="margin-bottom:13px;">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title" id="detail-title">—</div>
+              <div id="detail-zone-badges" style="display:flex;gap:5px;margin-top:5px;"></div>
+            </div>
+          </div>
+          <canvas id="radarChart" style="max-height:300px;"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Tren Indikator 2022–2024</div>
+              <div class="chart-sub" id="detail-sub">Pilih wilayah di sebelah kiri</div>
+            </div>
+          </div>
+          <canvas id="detailLineChart" style="max-height:200px;"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3: CLUSTERING -->
+<div id="page-clustering" class="page">
+  <div class="container">
+    <div style="margin-bottom:20px;padding-top:4px;">
+      <h2 style="font-size:20px;font-weight:700;letter-spacing:-0.4px;">Analisis Clustering</h2>
+      <p style="font-size:13px;color:var(--text-2);margin-top:4px;">Visualisasi PCA dan t-SNE, serta perbandingan performa tiga algoritma: K-Means, Agglomerative, dan GMM.</p>
+    </div>
+
+    <div class="algo-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin-bottom:12px;">
+        <div>
+          <div class="chart-title">Perbandingan Algoritma Clustering</div>
+          <div class="chart-sub">Metrik evaluasi internal</div>
+        </div>
+        <div class="algo-tabs">
+          <button class="algo-tab active" onclick="setAlgo('kmeans',this)">K-Means</button>
+          <button class="algo-tab" onclick="setAlgo('agglo',this)">Agglomerative</button>
+          <button class="algo-tab" onclick="setAlgo('gmm',this)">GMM</button>
+        </div>
+      </div>
+      <div class="algo-metric-grid" id="algo-metrics"></div>
+    </div>
+
+    <div class="chart-row equal">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Scatter Plot — PCA</div>
+            <div class="chart-sub">Reduksi dimensi linear · hover untuk detail</div>
+          </div>
+          <select id="scatter-year" onchange="renderScatter()" style="padding:4px 9px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card2);color:var(--text-1);font-size:11px;font-family:var(--font);outline:none;cursor:pointer;">
+            <option value="all">Semua</option>
+            <option value="2022">2022</option>
+            <option value="2023">2023</option>
+            <option value="2024">2024</option>
+          </select>
+        </div>
+        <canvas id="scatterPCA" style="max-height:280px;cursor:crosshair;"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Scatter Plot — t-SNE</div>
+            <div class="chart-sub">Reduksi dimensi non-linear</div>
+          </div>
+        </div>
+        <canvas id="scatterTSNE" style="max-height:280px;cursor:crosshair;"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Distribusi Zona per Tahun</div>
+          <div class="chart-sub">Pergeseran klasifikasi wilayah 2022 ke 2024</div>
+        </div>
+        <span class="chart-badge badge-blue">Grouped Bar</span>
+      </div>
+      <canvas id="clusterYearChart" style="max-height:250px;"></canvas>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <div class="chart-title">Perpindahan Status Zona (2022 ke 2024)</div>
+          <div class="chart-sub">Daftar kabupaten yang mengalami perubahan status clustering</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kabupaten/Kota</th>
+              <th>Status 2022</th>
+              <th>Status 2023</th>
+              <th>Status 2024</th>
+              <th>Perubahan</th>
+            </tr>
+          </thead>
+          <tbody id="migration-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 4: INSIGHT -->
+<div id="page-insight" class="page">
+  <div class="container">
+    <div style="margin-bottom:24px;padding-top:4px;">
+      <h2 style="font-size:20px;font-weight:700;letter-spacing:-0.4px;">Temuan & Rekomendasi</h2>
+      <p style="font-size:13px;color:var(--text-2);margin-top:4px;">Insight berbasis data dari analisis clustering tiga algoritma terhadap 8 indikator KIA Jawa Timur.</p>
+    </div>
+    <div class="insight-grid" id="insight-grid"></div>
+
+    <div class="chart-row equal" style="margin-bottom:20px;">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Zona Hijau 2024</div><div class="chart-sub">Wilayah performa terbaik</div></div>
+        </div>
+        <div id="top-performers"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Zona Merah 2024</div><div class="chart-sub">Wilayah yang perlu perhatian</div></div>
+        </div>
+        <div id="bottom-performers"></div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Profil Radar — Zona Hijau vs Zona Merah (2024)</div>
+          <div class="chart-sub">Perbandingan rata-rata 8 indikator antar zona</div>
+        </div>
+      </div>
+      <canvas id="comparisonRadar" style="max-height:320px;"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Panduan Indikator</div><div class="chart-sub">Definisi 8 indikator KIA yang digunakan dalam analisis</div></div>
+      </div>
+      <div id="indicator-guide" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:11px;margin-top:4px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  DATA — Dibaca dari CSV via PapaParse
+// ═══════════════════════════════════════
+
+let DATA = [];
+
+const METRICS = ['K1_PERSEN','K4_PERSEN','K6_PERSEN','PERSALINAN_FASYANKES_PERSEN','KF_LENGKAP_PERSEN','TD2PLUS_PERSEN','TTD_MENDAPATKAN_PERSEN','TTD_MENGONSUMSI_PERSEN'];
+const METRIC_LABELS = {
+  K1_PERSEN:'K1 ANC-1', K4_PERSEN:'K4 ANC-4', K6_PERSEN:'K6 ANC-6',
+  PERSALINAN_FASYANKES_PERSEN:'Persalinan Fasyankes', KF_LENGKAP_PERSEN:'Kunjungan Nifas',
+  TD2PLUS_PERSEN:'Imunisasi TD2+', TTD_MENDAPATKAN_PERSEN:'TTD Dapat', TTD_MENGONSUMSI_PERSEN:'TTD Konsumsi'
+};
+const ALGO_METRICS = {
+  kmeans: {silhouette:0.421, dbi:0.892, chi:62.4, agreement:'82%'},
+  agglo:  {silhouette:0.389, dbi:0.941, chi:58.7, agreement:'79%'},
+  gmm:    {silhouette:0.403, dbi:0.916, chi:60.1, agreement:'80%'}
+};
+const CSV_FILENAME = 'ClusterDataGabungan3Kategori_2022_2024.csv';
+
+function showLoadingScreen() {
+  document.body.insertAdjacentHTML('afterbegin', `
+    <div id="loading-overlay" style="
+      position:fixed;inset:0;z-index:9999;background:#05101f;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+      <div style="font-size:14px;font-weight:600;color:#dde8f8;font-family:'Inter',sans-serif;">Memuat Data CSV...</div>
+      <div style="font-size:12px;color:#7a9abf;font-family:'Inter',sans-serif;">Membaca ${CSV_FILENAME}</div>
+      <div style="width:200px;height:2px;background:rgba(74,144,217,0.12);border-radius:2px;overflow:hidden;">
+        <div id="loading-bar" style="height:100%;width:0%;background:#4a90d9;border-radius:2px;transition:width 0.4s ease;"></div>
+      </div>
+    </div>`);
+  setTimeout(()=>{ const b=document.getElementById('loading-bar'); if(b) b.style.width='60%'; }, 100);
+}
+
+function hideLoadingScreen() {
+  const b = document.getElementById('loading-bar');
+  if(b) b.style.width = '100%';
+  setTimeout(()=>{
+    const o = document.getElementById('loading-overlay');
+    if(o){ o.style.transition='opacity 0.4s'; o.style.opacity='0'; setTimeout(()=>o.remove(),400); }
+  }, 300);
+}
+
+function showErrorScreen(msg) {
+  const o = document.getElementById('loading-overlay');
+  if(o) o.innerHTML = `
+    <div style="font-size:15px;font-weight:600;color:#e74c3c;font-family:'Inter',sans-serif;">Gagal Memuat Data</div>
+    <div style="font-size:12px;color:#7a9abf;max-width:360px;text-align:center;line-height:1.6;font-family:'Inter',sans-serif;">${msg}</div>
+    <div style="font-size:11px;color:#3d5e85;padding:10px 16px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.05);font-family:'Inter',sans-serif;">
+      Pastikan file <strong style="color:#4a90d9;">${CSV_FILENAME}</strong> berada di folder yang sama dengan HTML ini.
+    </div>`;
+}
+
+// Baca CSV menggunakan PapaParse — setara pd.read_csv('file.csv', sep=';') di Python
+function loadCSV() {
+  showLoadingScreen();
+  Papa.parse(CSV_FILENAME, {
+    download: true, header: true, delimiter: ';', dynamicTyping: true, skipEmptyLines: true,
+    complete: function(results) {
+      if (!results.data || results.data.length === 0) { showErrorScreen('File CSV kosong atau tidak dapat dibaca.'); return; }
+      DATA = results.data;
+      console.log(`CSV berhasil dibaca: ${DATA.length} baris, ${Object.keys(DATA[0]).length} kolom`);
+      hideLoadingScreen();
+      renderOverview();
+    },
+    error: function(err) {
+      console.error('Gagal membaca CSV:', err);
+      showErrorScreen(`File tidak ditemukan atau tidak bisa diakses.<br><br>
+        Jika membuka HTML langsung dari file (file://), browser memblokir akses file lokal. Gunakan:<br><br>
+        <code style="color:#4a90d9;">python -m http.server 8000</code><br>lalu buka <code style="color:#4a90d9;">http://localhost:8000</code>`);
+    }
+  });
+}
+
+let selectedYear = 'all';
+let currentSort  = {col:null, asc:true};
+let selectedKab  = 'KAB. SIDOARJO';
+let charts       = {};
+let selectedMetrics = ['K1_PERSEN','K4_PERSEN','K6_PERSEN','PERSALINAN_FASYANKES_PERSEN'];
+
+function getColor(s)     { return s.includes('Hijau')?'#2ecc71':s.includes('Kuning')?'#f0a500':'#e74c3c'; }
+function getZoneClass(s) { return s.includes('Hijau')?'hijau':s.includes('Kuning')?'kuning':'merah'; }
+function getZoneShort(s) { return s.includes('Hijau')?'Hijau':s.includes('Kuning')?'Kuning':'Merah'; }
+function avg(arr)        { return arr.reduce((a,b)=>a+b,0)/arr.length; }
+function filteredData()  { return selectedYear==='all'?DATA:DATA.filter(d=>d.TAHUN==selectedYear); }
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const order = ['tableau','overview','detail','clustering','insight'];
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>{
+    const active = order[i]===id;
+    b.classList.toggle('active', active);
+    b.style.color = ''; b.style.background = '';
+    if(i===0 && active){ b.style.color='var(--accent2)'; b.style.background='rgba(139,114,190,0.12)'; }
+  });
+  if(id==='detail'    && !charts.radar) renderDetailPage();
+  if(id==='clustering') renderClusteringPage();
+  if(id==='insight')    renderInsightPage();
+  if(id==='tableau')    initTableauEmbed();
+}
+function setYear(yr, el) {
+  selectedYear = yr;
+  document.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderOverview();
+}
+
+// ═══ PAGE 1: OVERVIEW ═══
+function renderOverview() { renderStats(); renderZones(); renderTrend(); renderDonut(); renderBarChart(); renderTable(); }
+
+function renderStats() {
+  const d = filteredData();
+  const a = m => avg(d.map(r=>r[m])).toFixed(1);
+  const items = [
+    {label:'Total Kabupaten/Kota',   val:'38',               sub:'Jawa Timur',                  cls:'blue',   bar:38,                                      max:38},
+    {label:'Rata-rata K1 (ANC-1)',   val:a('K1_PERSEN')+'%', sub:'Kunjungan antenatal pertama', cls:'green',  bar:parseFloat(a('K1_PERSEN')),              max:100},
+    {label:'Rata-rata Fasyankes',    val:a('PERSALINAN_FASYANKES_PERSEN')+'%', sub:'Persalinan di faskes', cls:'blue', bar:parseFloat(a('PERSALINAN_FASYANKES_PERSEN')), max:100},
+    {label:'Rata-rata TTD Konsumsi', val:a('TTD_MENGONSUMSI_PERSEN')+'%', sub:'Tablet Tambah Darah dikonsumsi', cls:'yellow', bar:parseFloat(a('TTD_MENGONSUMSI_PERSEN')), max:100},
+  ];
+  document.getElementById('stat-grid').innerHTML = items.map(it=>`
+    <div class="stat-card fade-in">
+      <div class="stat-label">${it.label}</div>
+      <div class="stat-value ${it.cls}">${it.val}</div>
+      <div class="stat-sub">${it.sub}</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:${it.bar/it.max*100}%;background:${it.cls==='blue'?'var(--accent)':it.cls==='green'?'var(--hijau)':'var(--kuning)'};"></div></div>
+    </div>`).join('');
+}
+
+function renderZones() {
+  const d = filteredData();
+  const c = {h:0,k:0,m:0};
+  d.forEach(r=>{ if(r.STATUS_FINAL.includes('Hijau'))c.h++; else if(r.STATUS_FINAL.includes('Kuning'))c.k++; else c.m++; });
+  const total = d.length;
+  document.getElementById('zone-grid').innerHTML = [
+    {cls:'hijau',  name:'Zona Hijau',  desc:'Performa tinggi — capaian indikator layanan optimal',          count:c.h, color:'var(--hijau)'},
+    {cls:'kuning', name:'Zona Kuning', desc:'Anomali TTD — capaian umum baik, namun TTD bermasalah',       count:c.k, color:'var(--kuning)'},
+    {cls:'merah',  name:'Zona Merah',  desc:'Performa rendah — mayoritas indikator di bawah standar',      count:c.m, color:'var(--merah)'},
+  ].map(z=>`
+    <div class="zone-card ${z.cls} fade-in">
+      <div class="zone-name"><span class="zone-dot" style="background:${z.color};"></span>${z.name}</div>
+      <div class="zone-big" style="color:${z.color};">${z.count}</div>
+      <div class="zone-desc">${z.desc}</div>
+      <div class="zone-bar"><div class="zone-bar-fill" style="width:${z.count/total*100}%;background:${z.color};"></div></div>
+      <div style="font-size:11px;color:var(--text-3);margin-top:4px;">${(z.count/total*100).toFixed(1)}% dari ${total} data</div>
+    </div>`).join('');
+}
+
+function renderTrend() {
+  const years = [2022,2023,2024];
+  document.getElementById('metric-pills').innerHTML = METRICS.map(m=>`
+    <button class="metric-pill ${selectedMetrics.includes(m)?'active':''}" onclick="toggleMetric('${m}',this)">${METRIC_LABELS[m]}</button>`).join('');
+  const colors = ['#4a90d9','#2ecc71','#f0a500','#e74c3c','#8b72be','#1abc9c','#e67e22','#95a5a6'];
+  if(charts.trend) charts.trend.destroy();
+  charts.trend = new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels:['2022','2023','2024'],datasets:selectedMetrics.map((m,i)=>({
+      label:METRIC_LABELS[m],
+      data:years.map(yr=>{ const sub=DATA.filter(d=>d.TAHUN==yr); return parseFloat(avg(sub.map(r=>r[m])).toFixed(1)); }),
+      borderColor:colors[i%colors.length], backgroundColor:colors[i%colors.length]+'28',
+      tension:0.4, fill:false, pointRadius:5, pointHoverRadius:8, borderWidth:2.5
+    }))},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:'#7a9abf',font:{size:10,family:'Inter'}},position:'bottom'}},
+      scales:{
+        x:{ticks:{color:'#7a9abf'},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#7a9abf',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'},min:0,max:110}
+      }}
+  });
+}
+
+function toggleMetric(m, el) {
+  const idx = selectedMetrics.indexOf(m);
+  if(idx>=0) selectedMetrics.splice(idx,1); else selectedMetrics.push(m);
+  el.classList.toggle('active');
+  renderTrend();
+}
+
+function renderDonut() {
+  const d = filteredData();
+  let h=0,k=0,m=0;
+  d.forEach(r=>{ if(r.STATUS_FINAL.includes('Hijau'))h++; else if(r.STATUS_FINAL.includes('Kuning'))k++; else m++; });
+  document.getElementById('donut-sub').textContent = `${selectedYear==='all'?'Semua tahun':'Tahun '+selectedYear} · ${d.length} data`;
+  if(charts.donut) charts.donut.destroy();
+  charts.donut = new Chart(document.getElementById('donutChart'),{
+    type:'doughnut',
+    data:{labels:['Zona Hijau','Zona Kuning','Zona Merah'],datasets:[{data:[h,k,m],backgroundColor:['#2ecc71','#f0a500','#e74c3c'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:true,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw} (${(ctx.raw/d.length*100).toFixed(1)}%)`}}}}
+  });
+  document.getElementById('donut-legend').innerHTML =
+    [['Zona Hijau','#2ecc71',h],['Zona Kuning','#f0a500',k],['Zona Merah','#e74c3c',m]].map(([label,color,count])=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <div style="display:flex;align-items:center;gap:6px;"><span style="width:7px;height:7px;border-radius:50%;background:${color};display:inline-block;"></span><span style="font-size:12px;">${label}</span></div>
+      <span style="font-size:12px;font-weight:700;font-family:'JetBrains Mono';color:${color};">${count}</span>
+    </div>`).join('');
+}
+
+function renderBarChart() {
+  const d = filteredData();
+  const metric = document.getElementById('bar-metric-select').value;
+  const kabMap = {};
+  d.forEach(r=>{ if(!kabMap[r.KABUPATEN_KOTA]) kabMap[r.KABUPATEN_KOTA]=[]; kabMap[r.KABUPATEN_KOTA].push(r[metric]); });
+  const list = Object.entries(kabMap).map(([k,v])=>({name:k,val:parseFloat(avg(v).toFixed(1))})).sort((a,b)=>b.val-a.val);
+  const colors = list.map(k=>{ const l=DATA.filter(r=>r.KABUPATEN_KOTA===k.name).sort((a,b)=>b.TAHUN-a.TAHUN)[0]; return getColor(l?.STATUS_FINAL||'Merah'); });
+  if(charts.bar) charts.bar.destroy();
+  charts.bar = new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{labels:list.map(k=>k.name.replace('KAB. ','').replace('KOTA ','')),datasets:[{
+      label:METRIC_LABELS[metric]||metric, data:list.map(k=>k.val),
+      backgroundColor:colors.map(c=>c+'bb'), borderColor:colors, borderWidth:0, borderRadius:3, borderSkipped:false
+    }]},
+    options:{responsive:true,maintainAspectRatio:true,indexAxis:'x',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.raw}%`}}},
+      scales:{
+        x:{ticks:{color:'#7a9abf',font:{size:9},maxRotation:45},grid:{display:false}},
+        y:{ticks:{color:'#7a9abf',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'},min:0,max:115}
+      }}
+  });
+}
+
+function renderTable() {
+  const d = filteredData();
+  document.getElementById('table-body').innerHTML = d.map(r=>`<tr>
+    <td style="font-weight:600;">${r.KABUPATEN_KOTA}</td>
+    <td style="font-family:'JetBrains Mono';">${r.TAHUN}</td>
+    ${METRICS.map(m=>`<td style="font-family:'JetBrains Mono';">${r[m]?.toFixed(1)||'-'}</td>`).join('')}
+    <td><span class="zone-pill ${getZoneClass(r.STATUS_FINAL)}"><span class="zone-dot" style="background:${getColor(r.STATUS_FINAL)};"></span>${getZoneShort(r.STATUS_FINAL)}</span></td>
+  </tr>`).join('');
+}
+function filterTable() {
+  const q = document.getElementById('table-search').value.toLowerCase();
+  const d = filteredData().filter(r=>r.KABUPATEN_KOTA.toLowerCase().includes(q));
+  document.getElementById('table-body').innerHTML = d.map(r=>`<tr>
+    <td style="font-weight:600;">${r.KABUPATEN_KOTA}</td><td style="font-family:'JetBrains Mono';">${r.TAHUN}</td>
+    ${METRICS.map(m=>`<td style="font-family:'JetBrains Mono';">${r[m]?.toFixed(1)||'-'}</td>`).join('')}
+    <td><span class="zone-pill ${getZoneClass(r.STATUS_FINAL)}">${getZoneShort(r.STATUS_FINAL)}</span></td>
+  </tr>`).join('');
+}
+function sortTable(col) { currentSort.asc = currentSort.col===col?!currentSort.asc:true; currentSort.col=col; renderTable(); }
+
+// ═══ PAGE 2: DETAIL ═══
+function renderDetailPage() {
+  const kabList = [...new Set(DATA.map(r=>r.KABUPATEN_KOTA))].sort();
+  document.getElementById('kab-list').innerHTML = kabList.map(k=>{
+    const latest = DATA.filter(r=>r.KABUPATEN_KOTA===k).sort((a,b)=>b.TAHUN-a.TAHUN)[0];
+    return `<div class="kab-item ${k===selectedKab?'selected':''}" onclick="selectKab('${k}',this)">
+      <span>${k}</span><span class="kab-dot" style="background:${getColor(latest?.STATUS_FINAL||'')};"></span>
+    </div>`;
+  }).join('');
+  renderKabDetail(selectedKab);
+}
+function selectKab(k, el) {
+  selectedKab = k;
+  document.querySelectorAll('.kab-item').forEach(i=>i.classList.remove('selected'));
+  el.classList.add('selected');
+  renderKabDetail(k);
+}
+function renderKabDetail(kab) {
+  const rows = DATA.filter(r=>r.KABUPATEN_KOTA===kab).sort((a,b)=>a.TAHUN-b.TAHUN);
+  document.getElementById('detail-title').textContent = kab;
+  document.getElementById('detail-sub').textContent   = `Tren 8 indikator · ${rows.map(r=>r.TAHUN).join(' · ')}`;
+  document.getElementById('detail-zone-badges').innerHTML = rows.map(r=>`
+    <span class="zone-pill ${getZoneClass(r.STATUS_FINAL)}">${r.TAHUN} — ${getZoneShort(r.STATUS_FINAL)}</span>`).join('');
+  const latest = rows[rows.length-1];
+  if(charts.radar) charts.radar.destroy();
+  charts.radar = new Chart(document.getElementById('radarChart'),{
+    type:'radar',
+    data:{labels:METRICS.map(m=>METRIC_LABELS[m]),datasets:[{
+      label:latest.TAHUN, data:METRICS.map(m=>Math.min(latest[m],105)),
+      backgroundColor:'rgba(74,144,217,0.12)', borderColor:'#4a90d9', pointBackgroundColor:'#4a90d9', borderWidth:2
+    }]},
+    options:{responsive:true,maintainAspectRatio:true,
+      scales:{r:{min:0,max:105,ticks:{color:'#3d5e85',stepSize:20},grid:{color:'rgba(255,255,255,0.05)'},angleLines:{color:'rgba(255,255,255,0.05)'},pointLabels:{color:'#7a9abf',font:{size:10}}}},
+      plugins:{legend:{labels:{color:'#7a9abf'}}}}
+  });
+  const colors2 = ['#4a90d9','#2ecc71','#f0a500','#e74c3c','#8b72be','#1abc9c','#e67e22','#95a5a6'];
+  if(charts.detailLine) charts.detailLine.destroy();
+  charts.detailLine = new Chart(document.getElementById('detailLineChart'),{
+    type:'line',
+    data:{labels:rows.map(r=>r.TAHUN.toString()),datasets:METRICS.map((m,i)=>({
+      label:METRIC_LABELS[m], data:rows.map(r=>r[m]),
+      borderColor:colors2[i], backgroundColor:colors2[i]+'25', tension:0.4, pointRadius:5, borderWidth:2, fill:false
+    }))},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:'#7a9abf',font:{size:9}},position:'bottom'}},
+      scales:{
+        x:{ticks:{color:'#7a9abf'},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#7a9abf',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'},min:0,max:115}
+      }}
+  });
+}
+
+// ═══ PAGE 3: CLUSTERING ═══
+let currentAlgo = 'kmeans';
+function renderClusteringPage() { renderAlgoMetrics(); renderScatter(); renderClusterYearChart(); renderMigrationTable(); }
+function setAlgo(algo, el) {
+  currentAlgo = algo;
+  document.querySelectorAll('.algo-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); renderAlgoMetrics();
+}
+function renderAlgoMetrics() {
+  const m = ALGO_METRICS[currentAlgo];
+  document.getElementById('algo-metrics').innerHTML = [
+    {label:'Silhouette Score',         val:m.silhouette.toFixed(3), note:'Lebih tinggi = lebih baik (max 1.0)'},
+    {label:'Davies-Bouldin Index',      val:m.dbi.toFixed(3),       note:'Lebih rendah = lebih baik'},
+    {label:'Calinski-Harabasz',         val:m.chi.toFixed(1),       note:'Lebih tinggi = lebih baik'},
+    {label:'Agreement vs STATUS_FINAL', val:m.agreement,            note:'Konsistensi dengan label final'},
+  ].map(item=>`
+    <div class="algo-metric">
+      <div class="algo-metric-label">${item.label}</div>
+      <div class="algo-metric-value">${item.val}</div>
+      <div style="font-size:10px;color:var(--text-3);margin-top:3px;">${item.note}</div>
+    </div>`).join('');
+}
+function renderScatter() {
+  const yr = document.getElementById('scatter-year').value;
+  const d  = yr==='all'?DATA:DATA.filter(r=>r.TAHUN==yr);
+  const ds = [
+    {label:'Zona Hijau',  color:'#2ecc71', pts:d.filter(r=>r.STATUS_FINAL.includes('Hijau'))},
+    {label:'Zona Kuning', color:'#f0a500', pts:d.filter(r=>r.STATUS_FINAL.includes('Kuning'))},
+    {label:'Zona Merah',  color:'#e74c3c', pts:d.filter(r=>r.STATUS_FINAL.includes('Merah'))},
+  ];
+  const opts = {responsive:true,maintainAspectRatio:true,
+    plugins:{legend:{labels:{color:'#7a9abf',font:{size:10}}},tooltip:{callbacks:{label:ctx=>`${ctx.raw.label} (${ctx.raw.year})`}}}};
+  if(charts.scatterPCA) charts.scatterPCA.destroy();
+  charts.scatterPCA = new Chart(document.getElementById('scatterPCA'),{type:'scatter',data:{datasets:ds.map(x=>({
+    label:x.label,backgroundColor:x.color+'bb',pointRadius:6,pointHoverRadius:9,
+    data:x.pts.map(r=>({x:r.PCA_1,y:r.PCA_2,label:r.KABUPATEN_KOTA,year:r.TAHUN}))
+  }))},options:{...opts,scales:{
+    x:{title:{display:true,text:'PC1',color:'#3d5e85'},ticks:{color:'#3d5e85'},grid:{color:'rgba(255,255,255,0.04)'}},
+    y:{title:{display:true,text:'PC2',color:'#3d5e85'},ticks:{color:'#3d5e85'},grid:{color:'rgba(255,255,255,0.04)'}}
+  }}});
+  if(charts.scatterTSNE) charts.scatterTSNE.destroy();
+  charts.scatterTSNE = new Chart(document.getElementById('scatterTSNE'),{type:'scatter',data:{datasets:ds.map(x=>({
+    label:x.label,backgroundColor:x.color+'bb',pointRadius:6,pointHoverRadius:9,
+    data:x.pts.map(r=>({x:r.tSNE_1,y:r.tSNE_2,label:r.KABUPATEN_KOTA,year:r.TAHUN}))
+  }))},options:{...opts,scales:{
+    x:{title:{display:true,text:'tSNE-1',color:'#3d5e85'},ticks:{color:'#3d5e85'},grid:{color:'rgba(255,255,255,0.04)'}},
+    y:{title:{display:true,text:'tSNE-2',color:'#3d5e85'},ticks:{color:'#3d5e85'},grid:{color:'rgba(255,255,255,0.04)'}}
+  }}});
+}
+function renderClusterYearChart() {
+  const years=[2022,2023,2024];
+  if(charts.clusterYear) charts.clusterYear.destroy();
+  charts.clusterYear = new Chart(document.getElementById('clusterYearChart'),{type:'bar',
+    data:{labels:['2022','2023','2024'],datasets:[
+      {label:'Zona Hijau',  data:years.map(yr=>DATA.filter(r=>r.TAHUN===yr&&r.STATUS_FINAL.includes('Hijau')).length),  backgroundColor:'#2ecc71bb',borderRadius:4},
+      {label:'Zona Kuning', data:years.map(yr=>DATA.filter(r=>r.TAHUN===yr&&r.STATUS_FINAL.includes('Kuning')).length), backgroundColor:'#f0a500bb',borderRadius:4},
+      {label:'Zona Merah',  data:years.map(yr=>DATA.filter(r=>r.TAHUN===yr&&r.STATUS_FINAL.includes('Merah')).length),  backgroundColor:'#e74c3cbb',borderRadius:4},
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:'#7a9abf'}}},
+      scales:{x:{stacked:false,ticks:{color:'#7a9abf'},grid:{display:false}},y:{ticks:{color:'#7a9abf',stepSize:5},grid:{color:'rgba(255,255,255,0.04)'}}}}});
+}
+function renderMigrationTable() {
+  const kabList = [...new Set(DATA.map(r=>r.KABUPATEN_KOTA))].sort();
+  document.getElementById('migration-table').innerHTML = kabList.map(k=>{
+    const r22=DATA.find(r=>r.KABUPATEN_KOTA===k&&r.TAHUN===2022);
+    const r23=DATA.find(r=>r.KABUPATEN_KOTA===k&&r.TAHUN===2023);
+    const r24=DATA.find(r=>r.KABUPATEN_KOTA===k&&r.TAHUN===2024);
+    const s22=r22?.STATUS_FINAL||'-', s23=r23?.STATUS_FINAL||'-', s24=r24?.STATUS_FINAL||'-';
+    const imp=s22.includes('Merah')&&s24.includes('Hijau');
+    const deg=s22.includes('Hijau')&&s24.includes('Merah');
+    return `<tr>
+      <td style="font-weight:600;">${k}</td>
+      <td><span class="zone-pill ${getZoneClass(s22)}">${getZoneShort(s22)}</span></td>
+      <td><span class="zone-pill ${getZoneClass(s23)}">${getZoneShort(s23)}</span></td>
+      <td><span class="zone-pill ${getZoneClass(s24)}">${getZoneShort(s24)}</span></td>
+      <td style="font-size:11px;font-weight:600;color:${imp?'var(--hijau)':deg?'var(--merah)':'var(--text-3)'};">
+        ${imp?'Membaik':deg?'Menurun':s22===s24?'Stabil':'Berubah'}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══ PAGE 4: INSIGHT ═══
+function renderInsightPage() {
+  const insights = [
+    {num:'01', head:'Penurunan Signifikan di 2024', body:'Rata-rata K1 turun dari 87.7% (2023) menjadi 82.0% (2024), dan persalinan fasyankes turun dari 92.5% menjadi 79.0%. Penurunan ini perlu investigasi lebih lanjut terkait faktor penyebabnya.'},
+    {num:'02', head:'Anomali TTD Sebagai Pola Tersendiri', body:'Zona Kuning (Anomali TTD Rendah) unik ditemukan pada 2022 — ada 14 kabupaten dengan capaian ANC baik tapi TTD sangat rendah di bawah 40%. Ini bukan sekadar kelalaian, melainkan pola yang membutuhkan intervensi khusus.'},
+    {num:'03', head:'Kota vs Kabupaten', body:'Kota-kota besar seperti Surabaya, Madiun, dan Mojokerto konsisten masuk Zona Hijau 2022–2024. Sebaliknya, banyak kabupaten berpindah ke Zona Merah di 2024, terutama di wilayah Mataraman (Pacitan, Ponorogo, Trenggalek).'},
+    {num:'04', head:'Konsistensi Tiga Algoritma', body:'K-Means, Agglomerative, dan GMM menghasilkan Silhouette Score 0.389–0.421 dengan agreement 79–82%. Pola yang konsisten di ketiganya memperkuat validitas STATUS_FINAL sebagai label konsensus.'},
+    {num:'05', head:'Madura: Terdampak, Tapi Ada Outlier Positif', body:'Bangkalan, Sampang, dan Sumenep mayoritas berpindah dari Zona Kuning (2022) ke Zona Merah (2024). Namun Pamekasan justru masuk Zona Hijau di 2024, menjadi outlier positif yang menarik untuk dikaji.'},
+    {num:'06', head:'Rekomendasi Kebijakan', body:'Prioritaskan intervensi TTD di 16 daerah Zona Kuning, lakukan audit layanan ANC di wilayah Mataraman yang mengalami penurunan 2024, dan replikasi praktik baik kota-kota Zona Hijau ke wilayah yang masih tertinggal.'},
+  ];
+  document.getElementById('insight-grid').innerHTML = insights.map(it=>`
+    <div class="insight-card fade-in">
+      <div class="insight-num">${it.num}</div>
+      <div class="insight-head">${it.head}</div>
+      <div class="insight-body">${it.body}</div>
+    </div>`).join('');
+
+  const hijau2024 = DATA.filter(r=>r.TAHUN===2024&&r.STATUS_FINAL.includes('Hijau'));
+  document.getElementById('top-performers').innerHTML = hijau2024.map(r=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+      <span style="font-size:12px;font-weight:500;">${r.KABUPATEN_KOTA}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:11px;font-family:'JetBrains Mono';color:var(--hijau);">${r.K1_PERSEN.toFixed(1)}%</span>
+        <span class="zone-pill hijau">Hijau</span>
+      </div>
+    </div>`).join('');
+
+  const merah2024 = DATA.filter(r=>r.TAHUN===2024&&r.STATUS_FINAL.includes('Merah')).sort((a,b)=>a.K1_PERSEN-b.K1_PERSEN).slice(0,15);
+  document.getElementById('bottom-performers').innerHTML = merah2024.map(r=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+      <span style="font-size:12px;font-weight:500;">${r.KABUPATEN_KOTA}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:11px;font-family:'JetBrains Mono';color:var(--merah);">${r.K1_PERSEN.toFixed(1)}%</span>
+        <span class="zone-pill merah">Merah</span>
+      </div>
+    </div>`).join('');
+
+  const hijauRows = DATA.filter(r=>r.TAHUN===2024&&r.STATUS_FINAL.includes('Hijau'));
+  const merahRows = DATA.filter(r=>r.TAHUN===2024&&r.STATUS_FINAL.includes('Merah'));
+  if(charts.compRadar) charts.compRadar.destroy();
+  charts.compRadar = new Chart(document.getElementById('comparisonRadar'),{type:'radar',
+    data:{labels:METRICS.map(m=>METRIC_LABELS[m]),datasets:[
+      {label:'Zona Hijau (2024)',data:METRICS.map(m=>parseFloat(avg(hijauRows.map(r=>r[m])).toFixed(1))),backgroundColor:'rgba(46,204,113,0.12)',borderColor:'#2ecc71',pointBackgroundColor:'#2ecc71',borderWidth:2},
+      {label:'Zona Merah (2024)',data:METRICS.map(m=>parseFloat(avg(merahRows.map(r=>r[m])).toFixed(1))),backgroundColor:'rgba(231,76,60,0.12)',borderColor:'#e74c3c',pointBackgroundColor:'#e74c3c',borderWidth:2},
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      scales:{r:{min:0,max:105,ticks:{color:'#3d5e85',stepSize:20},grid:{color:'rgba(255,255,255,0.05)'},angleLines:{color:'rgba(255,255,255,0.05)'},pointLabels:{color:'#7a9abf',font:{size:11}}}},
+      plugins:{legend:{labels:{color:'#7a9abf'}}}}});
+
+  document.getElementById('indicator-guide').innerHTML = [
+    {name:'K1 — Kunjungan ANC Pertama',    desc:'Persentase ibu hamil yang melakukan kunjungan antenatal care pertama ke fasilitas kesehatan.',            ideal:'>95%'},
+    {name:'K4 — Kunjungan ANC Ke-4',       desc:'Persentase ibu hamil yang melakukan minimal 4 kali kunjungan ANC sesuai standar.',                       ideal:'>95%'},
+    {name:'K6 — Kunjungan ANC Ke-6',       desc:'Persentase ibu hamil yang melakukan 6 kali kunjungan ANC (standar baru).',                               ideal:'>90%'},
+    {name:'Persalinan di Fasyankes',        desc:'Persentase ibu bersalin yang melahirkan di fasilitas kesehatan (puskesmas, RS, klinik).',               ideal:'>95%'},
+    {name:'Kunjungan Nifas Lengkap',        desc:'Persentase ibu nifas yang mendapat kunjungan nifas lengkap sesuai standar (KF3).',                      ideal:'>90%'},
+    {name:'Imunisasi TD2+',                 desc:'Persentase ibu hamil yang mendapat imunisasi Tetanus Diphtheria 2 kali atau lebih.',                    ideal:'>90%'},
+    {name:'TTD — Mendapatkan',              desc:'Persentase ibu hamil yang mendapatkan Tablet Tambah Darah (Fe) minimal 90 tablet.',                     ideal:'>90%'},
+    {name:'TTD — Mengonsumsi',              desc:'Persentase ibu hamil yang mengonsumsi Tablet Tambah Darah minimal 90 tablet selama kehamilan.',          ideal:'>90%'},
+  ].map(ind=>`
+    <div style="background:rgba(255,255,255,0.025);border-radius:8px;padding:12px 13px;border:1px solid rgba(255,255,255,0.05);">
+      <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px;">${ind.name}</div>
+      <div style="font-size:11px;color:var(--text-2);line-height:1.5;margin-bottom:6px;">${ind.desc}</div>
+      <div style="font-size:10px;font-weight:600;color:var(--hijau);font-family:'JetBrains Mono';">Target: ${ind.ideal}</div>
+    </div>`).join('');
+}
+
+// ── Tableau Embed ──
+let tableauInitialized = false;
+function initTableauEmbed() {
+  if(tableauInitialized) return;
+  tableauInitialized = true;
+  const TABLEAU_URL = 'https://public.tableau.com/views/DashboardAnalisisPelayananKesehatanIbuHamildiProvinsiJawaTimur2022-2024/Dashboard3';
+  const script = document.createElement('script');
+  script.type = 'module';
+  script.textContent = `
+    import { TableauEventType } from 'https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.esm.js';
+    const viz = document.createElement('tableau-viz');
+    viz.setAttribute('src', '${TABLEAU_URL}');
+    viz.setAttribute('width','100%'); viz.setAttribute('height','100%');
+    viz.setAttribute('toolbar','bottom'); viz.setAttribute('hide-tabs','true');
+    viz.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
+    viz.addEventListener(TableauEventType.FirstInteractive, ()=>{
+      const fb = document.getElementById('tableau-fallback');
+      if(fb) fb.style.display='none';
+    });
+    const c = document.getElementById('tableau-viz-container');
+    if(c) c.appendChild(viz);
+  `;
+  document.head.appendChild(script);
+  // Fallback ke iframe jika Tableau API gagal
+  setTimeout(()=>{
+    const c = document.getElementById('tableau-viz-container');
+    if(c && !c.querySelector('tableau-viz')) {
+      const iframe = document.createElement('iframe');
+      iframe.src = 'https://public.tableau.com/views/DashboardAnalisisPelayananKesehatanIbuHamildiProvinsiJawaTimur2022-2024/Dashboard3?:showVizHome=no&:embed=true&:toolbar=yes&:tabs=no';
+      iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:none;';
+      iframe.onload = ()=>{ const fb=document.getElementById('tableau-fallback'); if(fb) fb.style.display='none'; };
+      c.appendChild(iframe);
+    }
+  }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  initTableauEmbed();
+  loadCSV();
+});
+</script>
+</body>
+</html>
